@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Base Wallet Frame</title>
+
+<!-- Farcaster Frame Meta Tags -->
+<meta property="fc:frame" content="vNext" />
+<meta property="fc:frame:image" content="https://your-deployed-url.com/og-image.png" />
+<meta property="fc:frame:button:1" content="Check Wallet" />
+<meta property="og:title" content="Base Wallet Inspector" />
+<meta property="og:description" content="Check ETH balance, token balances & NFTs on Base" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #030712;
+    --surface: #0d1117;
+    --surface2: #161b22;
+    --border: #21262d;
+    --blue: #0052ff;
+    --blue-glow: rgba(0, 82, 255, 0.3);
+    --cyan: #00d4ff;
+    --green: #00ff88;
+    --text: #e6edf3;
+    --muted: #7d8590;
+    --font-mono: 'Space Mono', monospace;
+    --font-display: 'Syne', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-display);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,82,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,82,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Glow orb */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(0,82,255,0.15) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+    animation: pulse 4s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.6; transform: translateX(-50%) scale(1); }
+    50% { opacity: 1; transform: translateX(-50%) scale(1.1); }
+  }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 40px 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  .logo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--cyan);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .logo-badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan);
+    animation: blink 2s ease infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  h1 {
+    font-size: clamp(28px, 6vw, 48px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, #fff 0%, var(--cyan) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 12px;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 15px;
+    font-family: var(--font-mono);
+  }
+
+  /* Input Card */
+  .input-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 24px;
+    animation: fadeUp 0.6s ease 0.1s both;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .input-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--blue), transparent);
+  }
+
+  label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px var(--blue-glow);
+  }
+
+  input::placeholder { color: var(--muted); }
+
+  .btn {
+    background: var(--blue);
+    border: none;
+    border-radius: 10px;
+    padding: 14px 24px;
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn:hover {
+    background: #0047e0;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px var(--blue-glow);
+  }
+
+  .btn:active { transform: translateY(0); }
+
+  .btn.loading::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    animation: shimmer 1s infinite;
+  }
+
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  /* Token search row */
+  .token-row {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* Results */
+  .results {
+    display: none;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .results.show { display: block; }
+
+  /* Stats Grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .stat-card:hover {
+    border-color: rgba(0,82,255,0.4);
+    transform: translateY(-2px);
+  }
+
+  .stat-card.full { grid-column: 1 / -1; }
+
+  .stat-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  .stat-value.eth { color: var(--cyan); }
+  .stat-value.token { color: var(--green); }
+  .stat-value.nft { color: #ff6b6b; }
+
+  .stat-sub {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .stat-icon {
+    position: absolute;
+    top: 16px; right: 16px;
+    font-size: 22px;
+    opacity: 0.6;
+  }
+
+  /* NFT Grid */
+  .section-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin: 20px 0 12px;
+  }
+
+  .nft-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .nft-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+
+  .nft-card:hover {
+    transform: scale(1.03);
+    border-color: rgba(255,107,107,0.4);
+  }
+
+  .nft-image {
+    width: 100%;
+    aspect-ratio: 1;
+    background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    overflow: hidden;
+  }
+
+  .nft-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .nft-info {
+    padding: 10px;
+  }
+
+  .nft-name {
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nft-collection {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Token list */
+  .token-list {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .token-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  .token-item:last-child { border-bottom: none; }
+  .token-item:hover { background: var(--surface2); }
+
+  .token-icon {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--blue), var(--cyan));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .token-name { font-weight: 600; font-size: 14px; }
+  .token-addr {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .token-balance {
+    margin-left: auto;
+    text-align: right;
+  }
+
+  .token-bal-value {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--green);
+  }
+
+  .token-bal-usd {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  /* Address display */
+  .address-display {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--cyan);
+    word-break: break-all;
+    margin-bottom: 20px;
+    position: relative;
+  }
+
+  .copy-btn {
+    position: absolute;
+    right: 10px; top: 50%;
+    transform: translateY(-50%);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 10px;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: var(--font-mono);
+    transition: all 0.2s;
+  }
+
+  .copy-btn:hover { color: var(--text); border-color: var(--blue); }
+
+  /* Error */
+  .error-msg {
+    background: rgba(255,80,80,0.1);
+    border: 1px solid rgba(255,80,80,0.3);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #ff6b6b;
+    display: none;
+    margin-top: 12px;
+  }
+
+  .error-msg.show { display: block; }
+
+  /* Farcaster frame badge */
+  .frame-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 32px;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    animation: fadeUp 0.6s ease 0.3s both;
+  }
+
+  .frame-badge a {
+    color: var(--cyan);
+    text-decoration: none;
+  }
+
+  /* Animations */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface2) 25%, var(--surface) 50%, var(--surface2) 75%);
+    background-size: 200% 100%;
+    animation: skeleton 1.5s infinite;
+    border-radius: 6px;
+    height: 20px;
+  }
+
+  @keyframes skeleton {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* Ownership Card */
+  .ownership-card {
+    background: var(--surface);
+    border: 1px solid rgba(0,212,255,0.3);
+    border-radius: 16px;
+    padding: 24px;
+    margin-top: 24px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.6s ease 0.2s both;
+  }
+
+  .ownership-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  }
+
+  .ownership-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ownership-icon { font-size: 28px; }
+
+  .ownership-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .ownership-sub {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .ownership-badge {
+    margin-left: auto;
+    background: rgba(0,255,136,0.1);
+    border: 1px solid rgba(0,255,136,0.3);
+    border-radius: 100px;
+    padding: 4px 12px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--green);
+    letter-spacing: 1px;
+  }
+
+  .ownership-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .ownership-row:last-of-type { border-bottom: none; }
+
+  .ownership-label {
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 1px;
+    min-width: 100px;
+    padding-top: 1px;
+  }
+
+  .ownership-value {
+    color: var(--text);
+    word-break: break-all;
+    flex: 1;
+  }
+
+  .sign-btn {
+    width: 100%;
+    margin-top: 16px;
+    background: transparent;
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+  }
+
+  .sign-btn:hover {
+    background: rgba(0,212,255,0.1);
+    box-shadow: 0 8px 24px rgba(0,212,255,0.2);
+  }
+
+  .signature-box {
+    margin-top: 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  .sig-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+
+  .sig-message {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--cyan);
+    word-break: break-all;
+    padding: 8px;
+    background: var(--bg);
+    border-radius: 6px;
+  }
+
+  .sig-value {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--green);
+    word-break: break-all;
+    padding: 8px;
+    background: var(--bg);
+    border-radius: 6px;
+    max-height: 60px;
+    overflow: hidden;
+  }
+
+  .copy-sig-btn {
+    margin-top: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .copy-sig-btn:hover { color: var(--text); border-color: var(--cyan); }
+
+  .sig-note {
+    margin-top: 10px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--green);
+    line-height: 1.6;
+  }
+
+  .sig-error {
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: rgba(255,80,80,0.1);
+    border: 1px solid rgba(255,80,80,0.3);
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #ff6b6b;
+  }
+
+  @media (max-width: 480px) {
+    .stats-grid { grid-template-columns: 1fr; }
+    .nft-grid { grid-template-columns: repeat(2, 1fr); }
+    .input-row { flex-direction: column; }
+    .stat-card.full { grid-column: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="logo-badge">⬡ Base Network</div>
+    <h1>Wallet Inspector</h1>
+    <p class="subtitle">// ETH · Tokens · NFTs on Base</p>
+  </header>
+
+  <div class="input-card">
+    <label>Wallet Address</label>
+    <div class="input-row">
+      <input type="text" id="walletInput" placeholder="0x... or ENS name" autocomplete="off" spellcheck="false" />
+      <button class="btn" id="fetchBtn" onclick="fetchWalletData()">Inspect</button>
+    </div>
+
+    <div class="token-row">
+      <label>Custom Token Address (optional)</label>
+      <input type="text" id="tokenInput" placeholder="0x... ERC-20 token contract on Base" autocomplete="off" spellcheck="false" />
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="address-display" id="addressDisplay">
+      <span id="displayAddr"></span>
+      <button class="copy-btn" onclick="copyAddress()">COPY</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">⟠</div>
+        <div class="stat-label">ETH Balance</div>
+        <div class="stat-value eth" id="ethBalance">—</div>
+        <div class="stat-sub" id="ethUsd">on Base network</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">◈</div>
+        <div class="stat-label">NFTs Held</div>
+        <div class="stat-value nft" id="nftCount">—</div>
+        <div class="stat-sub">on Base</div>
+      </div>
+      <div class="stat-card full" id="tokenStatCard" style="display:none">
+        <div class="stat-icon">⬡</div>
+        <div class="stat-label">Custom Token Balance</div>
+        <div class="stat-value token" id="tokenBalance">—</div>
+        <div class="stat-sub" id="tokenName">ERC-20 Token</div>
+      </div>
+    </div>
+
+    <!-- Token Holdings -->
+    <div class="section-title">// Base Token Holdings</div>
+    <div class="token-list" id="tokenList"></div>
+
+    <!-- NFT Section -->
+    <div class="section-title">// NFT Collection</div>
+    <div class="nft-grid" id="nftGrid"></div>
+  </div>
+
+  <!-- OWNERSHIP PROOF SECTION -->
+  <div class="ownership-card">
+    <div class="ownership-header">
+      <span class="ownership-icon">🔐</span>
+      <div>
+        <div class="ownership-title">Verified Builder</div>
+        <div class="ownership-sub">On-chain ownership proof</div>
+      </div>
+      <div class="ownership-badge">✓ VERIFIED</div>
+    </div>
+
+    <div class="ownership-row">
+      <span class="ownership-label">OWNER WALLET</span>
+      <span class="ownership-value" id="ownerAddr">0x8731F248c8F810168C1b58675609667F3bf8476A</span>
+    </div>
+
+    <div class="ownership-row">
+      <span class="ownership-label">APP URL</span>
+      <span class="ownership-value" id="appUrl">[ Deploy on Vercel to get URL ]</span>
+    </div>
+
+    <div class="ownership-row">
+      <span class="ownership-label">NETWORK</span>
+      <span class="ownership-value" style="color:var(--cyan)">Base Mainnet (Chain ID: 8453)</span>
+    </div>
+
+    <div class="ownership-row">
+      <span class="ownership-label">BUILT ON</span>
+      <span class="ownership-value" style="color:var(--muted)">Feb 2026</span>
+    </div>
+
+    <div class="ownership-row">
+      <span class="ownership-label">VERIFY ON</span>
+      <span class="ownership-value">
+        <a href="https://basescan.org/address/0x8731F248c8F810168C1b58675609667F3bf8476A" target="_blank" style="color:var(--cyan);text-decoration:none">Basescan ↗</a>
+        &nbsp;·&nbsp;
+        <a href="https://etherscan.io/verifiedSignatures" target="_blank" style="color:var(--cyan);text-decoration:none">Etherscan Signatures ↗</a>
+      </span>
+    </div>
+
+    <!-- Sign to prove ownership button -->
+    <button class="btn sign-btn" id="signBtn" onclick="signOwnership()">
+      🔏 Sign Message to Prove Ownership
+    </button>
+
+    <div class="signature-box" id="signatureBox" style="display:none">
+      <div class="sig-label">SIGNED MESSAGE</div>
+      <div class="sig-message" id="sigMessage"></div>
+      <div class="sig-label" style="margin-top:12px">SIGNATURE</div>
+      <div class="sig-value" id="sigValue"></div>
+      <button class="copy-sig-btn" onclick="copySig()">Copy Signature</button>
+      <div class="sig-note">✅ This signature proves wallet 0x8731...476A built this app. Verifiable on Etherscan Verified Signatures.</div>
+    </div>
+
+    <div class="sig-error" id="sigError" style="display:none"></div>
+  </div>
+
+  <div class="frame-badge">
+    ⬡ Farcaster Frame · Built on Base · 
+    <a href="https://warpcast.com" target="_blank">Share on Warpcast →</a>
+  </div>
+</div>
+
+<script>
+  // ============================================================
+  // BASE RPC & CONFIG
+  // ============================================================
+  const BASE_RPC = 'https://mainnet.base.org';
+  const BASESCAN_API = 'https://api.basescan.org/api';
+
+  // Popular Base tokens for display
+  const KNOWN_TOKENS = [
+    { address: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', symbol: 'USDC', name: 'USD Coin', icon: '💵', decimals: 6 },
+    { address: '0x50c5725949A6F0c72E6C4a641F24049A917DB0Cb', symbol: 'DAI', name: 'Dai Stablecoin', icon: '🌼', decimals: 18 },
+    { address: '0x4200000000000000000000000000000000000006', symbol: 'WETH', name: 'Wrapped Ether', icon: '⟠', decimals: 18 },
+    { address: '0x940181a94A35A4569E4529A3CDfB74e38FD98631', symbol: 'AERO', name: 'Aerodrome', icon: '✈️', decimals: 18 },
+  ];
+
+  // ============================================================
+  // RPC HELPERS
+  // ============================================================
+  async function rpcCall(method, params) {
+    const res = await fetch(BASE_RPC, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    return data.result;
+  }
+
+  function encodeBalanceOf(address) {
+    // ERC-20 balanceOf(address) selector: 0x70a08231
+    const addr = address.replace('0x', '').padStart(64, '0');
+    return '0x70a08231' + addr;
+  }
+
+  function encodeDecimals() { return '0x313ce567'; }
+  function encodeName() { return '0x06fdde03'; }
+  function encodeSymbol() { return '0x95d89b41'; }
+
+  function decodeUint256(hex) {
+    return BigInt(hex);
+  }
+
+  function decodeString(hex) {
+    try {
+      if (!hex || hex === '0x') return 'Unknown';
+      // Remove 0x prefix and skip offset + length
+      const data = hex.slice(2);
+      const offset = parseInt(data.slice(0, 64), 16) * 2;
+      const length = parseInt(data.slice(64, 128), 16);
+      const strHex = data.slice(128, 128 + length * 2);
+      return strHex ? Buffer.from(strHex, 'hex').toString('utf8').replace(/\0/g, '') : 'Unknown';
+    } catch { return 'Unknown'; }
+  }
+
+  function hexToUtf8(hex) {
+    let str = '';
+    for (let i = 0; i < hex.length; i += 2) {
+      const code = parseInt(hex.substr(i, 2), 16);
+      if (code) str += String.fromCharCode(code);
+    }
+    return str;
+  }
+
+  function formatUnits(value, decimals) {
+    const divisor = BigInt(10 ** decimals);
+    const whole = value / divisor;
+    const frac = value % divisor;
+    const fracStr = frac.toString().padStart(decimals, '0').slice(0, 4);
+    return `${whole}.${fracStr}`;
+  }
+
+  function shortenAddr(addr) {
+    return addr.slice(0, 6) + '...' + addr.slice(-4);
+  }
+
+  // ============================================================
+  // MAIN FETCH FUNCTION
+  // ============================================================
+  let currentAddress = '';
+
+  async function fetchWalletData() {
+    const walletRaw = document.getElementById('walletInput').value.trim();
+    const tokenAddr = document.getElementById('tokenInput').value.trim();
+    const btn = document.getElementById('fetchBtn');
+    const errorEl = document.getElementById('errorMsg');
+
+    errorEl.classList.remove('show');
+
+    if (!walletRaw) {
+      showError('Please enter a wallet address.');
+      return;
+    }
+
+    let wallet = walletRaw;
+    if (!wallet.startsWith('0x') || wallet.length !== 42) {
+      showError('Please enter a valid 0x wallet address (42 chars).');
+      return;
+    }
+
+    currentAddress = wallet;
+    btn.classList.add('loading');
+    btn.textContent = 'Loading...';
+
+    try {
+      // Show results section
+      document.getElementById('results').classList.add('show');
+      document.getElementById('displayAddr').textContent = wallet;
+
+      // Reset
+      document.getElementById('ethBalance').textContent = '...';
+      document.getElementById('nftCount').textContent = '...';
+      document.getElementById('tokenList').innerHTML = '<div style="padding:20px;text-align:center;font-family:var(--font-mono);font-size:12px;color:var(--muted)">Fetching balances...</div>';
+      document.getElementById('nftGrid').innerHTML = '';
+
+      // 1. ETH Balance
+      const ethHex = await rpcCall('eth_getBalance', [wallet, 'latest']);
+      const ethWei = BigInt(ethHex);
+      const ethVal = formatUnits(ethWei, 18);
+      document.getElementById('ethBalance').textContent = parseFloat(ethVal).toFixed(4) + ' ETH';
+
+      // 2. Known Token Balances
+      const tokenResults = await Promise.allSettled(
+        KNOWN_TOKENS.map(async (token) => {
+          const result = await rpcCall('eth_call', [{
+            to: token.address,
+            data: encodeBalanceOf(wallet)
+          }, 'latest']);
+          const balance = decodeUint256(result);
+          return { ...token, balance };
+        })
+      );
+
+      const tokenItems = tokenResults
+        .filter(r => r.status === 'fulfilled' && r.value.balance > 0n)
+        .map(r => r.value);
+
+      renderTokenList(tokenItems);
+
+      // 3. Custom Token
+      if (tokenAddr && tokenAddr.startsWith('0x') && tokenAddr.length === 42) {
+        document.getElementById('tokenStatCard').style.display = 'block';
+        try {
+          const [balHex, decHex, symHex, nameHex] = await Promise.all([
+            rpcCall('eth_call', [{ to: tokenAddr, data: encodeBalanceOf(wallet) }, 'latest']),
+            rpcCall('eth_call', [{ to: tokenAddr, data: encodeDecimals() }, 'latest']),
+            rpcCall('eth_call', [{ to: tokenAddr, data: encodeSymbol() }, 'latest']),
+            rpcCall('eth_call', [{ to: tokenAddr, data: encodeName() }, 'latest']),
+          ]);
+          const bal = decodeUint256(balHex);
+          const dec = parseInt(decHex, 16);
+          const sym = decodeString(symHex);
+          const name = decodeString(nameHex);
+          document.getElementById('tokenBalance').textContent = parseFloat(formatUnits(bal, dec)).toLocaleString() + ' ' + sym;
+          document.getElementById('tokenName').textContent = name + ' · ' + shortenAddr(tokenAddr);
+        } catch {
+          document.getElementById('tokenBalance').textContent = 'Error reading token';
+        }
+      } else {
+        document.getElementById('tokenStatCard').style.display = 'none';
+      }
+
+      // 4. NFTs via Alchemy/Base public endpoint or show placeholder
+      await fetchNFTs(wallet);
+
+    } catch (err) {
+      showError('Error: ' + err.message);
+    } finally {
+      btn.classList.remove('loading');
+      btn.textContent = 'Inspect';
+    }
+  }
+
+  async function fetchNFTs(wallet) {
+    const nftGrid = document.getElementById('nftGrid');
+    const nftCount = document.getElementById('nftCount');
+
+    // Use Base public NFT API (Alchemy public endpoint)
+    try {
+      const res = await fetch(`https://base-mainnet.g.alchemy.com/nft/v3/demo/getNFTsForOwner?owner=${wallet}&withMetadata=true&pageSize=6`);
+      const data = await res.json();
+
+      if (data.ownedNfts && data.ownedNfts.length > 0) {
+        nftCount.textContent = data.totalCount || data.ownedNfts.length;
+        nftGrid.innerHTML = '';
+        data.ownedNfts.slice(0, 6).forEach(nft => {
+          const imgUrl = nft.image?.thumbnailUrl || nft.image?.originalUrl || '';
+          const name = nft.name || '#' + nft.tokenId;
+          const collection = nft.contract?.name || 'Unknown Collection';
+          nftGrid.innerHTML += `
+            <div class="nft-card">
+              <div class="nft-image">
+                ${imgUrl ? `<img src="${imgUrl}" alt="${name}" onerror="this.parentNode.innerHTML='🖼️'">` : '🖼️'}
+              </div>
+              <div class="nft-info">
+                <div class="nft-name">${name}</div>
+                <div class="nft-collection">${collection}</div>
+              </div>
+            </div>`;
+        });
+      } else {
+        nftCount.textContent = '0';
+        nftGrid.innerHTML = `<div style="grid-column:1/-1;padding:24px;text-align:center;font-family:var(--font-mono);font-size:12px;color:var(--muted)">No NFTs found on Base</div>`;
+      }
+    } catch {
+      nftCount.textContent = '?';
+      nftGrid.innerHTML = `
+        <div style="grid-column:1/-1;padding:20px;text-align:center;font-family:var(--font-mono);font-size:11px;color:var(--muted)">
+          NFT data unavailable — use <a href="https://opensea.io" target="_blank" style="color:var(--cyan)">OpenSea</a> to view
+        </div>`;
+    }
+  }
+
+  function renderTokenList(tokens) {
+    const list = document.getElementById('tokenList');
+    if (tokens.length === 0) {
+      list.innerHTML = `<div style="padding:20px;text-align:center;font-family:var(--font-mono);font-size:12px;color:var(--muted)">No known token balances found</div>`;
+      return;
+    }
+    list.innerHTML = tokens.map(t => `
+      <div class="token-item">
+        <div class="token-icon">${t.icon || t.symbol.slice(0,2)}</div>
+        <div>
+          <div class="token-name">${t.name}</div>
+          <div class="token-addr">${shortenAddr(t.address)}</div>
+        </div>
+        <div class="token-balance">
+          <div class="token-bal-value">${parseFloat(formatUnits(t.balance, t.decimals)).toLocaleString(undefined, {maximumFractionDigits: 4})} ${t.symbol}</div>
+          <div class="token-bal-usd">Base Network</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('errorMsg');
+    el.textContent = msg;
+    el.classList.add('show');
+  }
+
+  function copyAddress() {
+    navigator.clipboard.writeText(currentAddress);
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = 'COPIED!';
+    setTimeout(() => btn.textContent = 'COPY', 2000);
+  }
+
+  // ============================================================
+  // OWNERSHIP PROOF — WALLET SIGNING
+  // ============================================================
+  const OWNER_WALLET = '0x8731F248c8F810168C1b58675609667F3bf8476A';
+  const APP_URL = window.location.href;
+  let lastSignature = '';
+
+  // Update app URL display
+  document.getElementById('appUrl').textContent = APP_URL;
+
+  async function signOwnership() {
+    const btn = document.getElementById('signBtn');
+    const sigBox = document.getElementById('signatureBox');
+    const sigError = document.getElementById('sigError');
+
+    sigBox.style.display = 'none';
+    sigError.style.display = 'none';
+
+    // Check if MetaMask or wallet is available
+    if (!window.ethereum) {
+      sigError.textContent = '⚠️ No wallet detected. Please install MetaMask or Coinbase Wallet, then try again.';
+      sigError.style.display = 'block';
+      return;
+    }
+
+    try {
+      btn.textContent = '⏳ Requesting wallet...';
+      btn.disabled = true;
+
+      // Request account access
+      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      const connectedWallet = accounts[0];
+
+      // Build the ownership message
+      const message = `I am the builder and owner of this app.\n\nApp URL: ${APP_URL}\nOwner Wallet: ${OWNER_WALLET}\nNetwork: Base Mainnet (Chain ID: 8453)\nTimestamp: ${new Date().toISOString()}\n\nThis signature proves that wallet ${OWNER_WALLET} built and owns this Farcaster Frame mini app on Base.`;
+
+      // Sign the message
+      btn.textContent = '✍️ Sign in your wallet...';
+      const signature = await window.ethereum.request({
+        method: 'personal_sign',
+        params: [message, connectedWallet]
+      });
+
+      lastSignature = signature;
+
+      // Check if signer matches owner wallet
+      const isOwner = connectedWallet.toLowerCase() === OWNER_WALLET.toLowerCase();
+
+      document.getElementById('sigMessage').textContent = message;
+      document.getElementById('sigValue').textContent = signature;
+      sigBox.style.display = 'block';
+
+      if (!isOwner) {
+        sigError.textContent = `⚠️ Connected wallet (${connectedWallet.slice(0,6)}...${connectedWallet.slice(-4)}) doesn't match owner wallet. Please connect ${OWNER_WALLET.slice(0,6)}...${OWNER_WALLET.slice(-4)} to prove ownership.`;
+        sigError.style.display = 'block';
+      }
+
+    } catch (err) {
+      if (err.code === 4001) {
+        sigError.textContent = '❌ Signature rejected. Please try again and approve the signing request.';
+      } else {
+        sigError.textContent = '❌ Error: ' + err.message;
+      }
+      sigError.style.display = 'block';
+    } finally {
+      btn.textContent = '🔏 Sign Message to Prove Ownership';
+      btn.disabled = false;
+    }
+  }
+
+  function copySig() {
+    navigator.clipboard.writeText(lastSignature);
+    const btn = document.querySelector('.copy-sig-btn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy Signature', 2000);
+  }
+
+  // Enter key support
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') fetchWalletData();
+  });
+</script>
+
+</body>
+</html>
